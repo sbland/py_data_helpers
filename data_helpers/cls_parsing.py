@@ -1,7 +1,7 @@
 import enum
 from collections.abc import Callable
 from copy import deepcopy
-from dataclasses import asdict, is_dataclass, replace
+from dataclasses import asdict, fields, is_dataclass, replace
 from functools import reduce
 from inspect import get_annotations
 from typing import Any, NamedTuple, TypeVar, get_args
@@ -59,6 +59,8 @@ def rsetattr[T](
     attr: str | list[str],
     val: Any,
     create_missing_dicts: bool = False,
+    strict_types: bool = False,
+    auto_parse: bool = True,
 ) -> T:
     """Set nested attributes with dot string path or string list
 
@@ -68,7 +70,13 @@ def rsetattr[T](
     ----------
     obj: object  [description]
     attr: OneOf[str, List[str]]  Either a dot notation string or list of strings
-    val: any
+    val: Any
+    create_missing_dicts: bool
+        Whether to create missing dictionaries along the path.
+    strict_types: bool
+        Whether to enforce strict type checking.
+    auto_parse: bool
+        Whether to parse string values to the dataclass field type.
     """
     # obj_copy = deepcopy(obj) # deep copy takes 10 times as long!
     obj_copy = obj
@@ -81,6 +89,9 @@ def rsetattr[T](
         if isinstance(attr, str)
         else [None, None, attr]
     )
+    if strict_types and not create_missing_dicts and pre and not hasattr(obj_copy, pre):
+        raise TypeError(f"Missing attribute for {pre}")
+
     # target = deepcopy(rgetattr(obj, pre) if pre else obj)
     try:
         target = rgetattr(obj_copy, pre) if pre else obj_copy
@@ -94,6 +105,7 @@ def rsetattr[T](
         else:
             print(f"Missing attribute for {pre}")
             raise
+
     if isinstance(target, list):
         index = int(post)
         if len(target) - 1 < index:
@@ -103,6 +115,21 @@ def rsetattr[T](
     elif isinstance(target, dict):
         target[post] = val
     elif is_dataclass(target):
+        target_value_type = next((f.type for f in fields(target) if f.name == post), None)
+        if target_value_type and not isinstance(val, target_value_type):
+            should_parse = auto_parse and (strict_types or isinstance(val, str))
+            if should_parse:
+                val_parsed = parse_base_val(post, target_value_type, val, strict=True)
+                if target_value_type is int and not isinstance(val, str) and val_parsed != val:
+                    raise TypeError(f"Cannot convert {val} to int for field: {post}")
+                if isinstance(val_parsed, target_value_type):
+                    val = val_parsed
+                else:
+                    raise TypeError(
+                        f"Expected type {target_value_type} for {post}, got {type(val)}"
+                    )
+            elif strict_types:
+                raise TypeError(f"Expected type {target_value_type} for {post}, got {type(val)}")
         setattr(target, post, val)
     elif target is None:
         raise ValueError(f"{pre} is None")

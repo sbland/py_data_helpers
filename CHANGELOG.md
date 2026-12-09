@@ -6,6 +6,23 @@ history has not been reconstructed.
 
 ## Unreleased
 
+- Date: 2026-12-09
+- Summary: Fix dataclass value parsing in `rsetattr`.
+- Credits: Copilot
+- Added:
+  - None.
+- Changed:
+  - Parse string values to dataclass field types when `auto_parse` is enabled.
+- Fixed:
+  - Reject invalid and lossy string conversions while preserving permissive non-string assignments unless strict type checking is enabled.
+- Docs:
+  - Documented `rsetattr`'s `auto_parse` behavior.
+- Tests:
+  - Full suite: 169 passed, 1 skipped.
+- Lint/Format:
+  - `ruff check data_helpers/cls_parsing.py` and `ruff format --check data_helpers/cls_parsing.py` passed.
+  - Whole-file checks for `tests/cls_parsing_test.py` still report pre-existing style issues.
+
 - Date: 2026-11-02
 - Summary: Resolve Ruff lint errors and formatting differences.
 - Credits: Copilot

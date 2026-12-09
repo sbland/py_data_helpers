@@ -625,6 +625,45 @@ class TestRsetattr:
         assert len(out['foo']) == 4
 
 
+    class TestWithDataclass:
+        def test_can_parse_to_dataclass(self):
+            out = rsetattr(DemoDataclass, 'foo', 0.1)
+            assert out.foo == 0.1
+
+        def test_throws_error_for_invalid_type(self):
+            with pytest.raises(TypeError):
+                rsetattr(DemoDataclass, 'foo', 'invalid_type', strict_types=True)
+
+        def test_throws_error_for_invalid_type_float(self):
+            with pytest.raises(TypeError):
+                rsetattr(DemoDataclass, 'foo', 1.1, strict_types=True)
+
+        def test_can_set_valid_type(self):
+            out = rsetattr(DemoDataclass, 'foo', 1, strict_types=True)
+            assert out.foo == 1
+
+        def test_can_set_nested_valid_type(self):
+            base = {"foo": {}}
+            out = rsetattr(base, 'foo.bar', 'bar', create_missing_dicts=True)
+            assert out['foo']['bar'] == 'bar'
+
+        def test_raises_error_for_nested_invalid_type(self):
+            base = {"foo": {}}
+            with pytest.raises(TypeError):
+                rsetattr(base, 'foo.bar', 1.1, strict_types=True)
+
+        def test_can_autoparse_valid_type(self):
+            out = rsetattr(DemoDataclass, 'foo', '1')
+            assert out.foo == 1
+
+        def test_raises_error_for_autoparse_invalid_type(self):
+            with pytest.raises(TypeError):
+                rsetattr(DemoDataclass, 'foo', 'invalid_type', auto_parse=True)
+
+        def test_raises_error_for_autoparse_invalid_type_float(self):
+            with pytest.raises(TypeError):
+                rsetattr(DemoDataclass, 'foo', '1.1', auto_parse=True)
+
 class TestCheckTypes:
 
     def test_can_check_some_data(self):
